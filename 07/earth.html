@@ -1,0 +1,157 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <title>지구 3D 모델</title>
+
+    <script id="vertex-shader" type="x-shader/x-vertex">
+
+        attribute vec4 vPosition;
+        attribute vec3 vNormal;
+
+        uniform mat4 modelMatrix;
+        uniform mat4 modelViewMatrix;
+        uniform mat4 projectionMatrix;
+
+        varying vec3 position;
+        varying vec3 normal;
+
+        void main()
+        {
+            position = vPosition.xyz;
+
+            normal = (modelMatrix * vec4(vNormal, 0.0)).xyz;
+
+            gl_Position = projectionMatrix
+                        * modelViewMatrix
+                        * modelMatrix
+                        * vPosition;
+        }
+
+    </script>
+
+    <script id="fragment-shader" type="x-shader/x-fragment">
+
+        #ifdef GL_FRAGMENT_PRECISION_HIGH
+        precision highp float;
+        #else
+        precision mediump float;
+        #endif
+
+        varying vec3 position;
+        varying vec3 normal;
+
+        uniform sampler2D texture;
+        uniform vec3 lightDirection;
+        uniform bool lightingEnabled;
+
+        void main()
+        {
+            float pi = 3.14159265;
+            vec3 p = normalize(position);
+
+            // 위도와 경도를 이용한 텍스쳐 좌표 계산
+            float s = 0.5 + atan(-p.z, p.x) / (2.0 * pi);
+            float t = 0.5 + asin(clamp(p.y, -1.0, 1.0)) / pi;
+
+            vec4 color = texture2D(texture, vec2(s, t));
+
+            // 기본 밝기
+            float brightness = 0.65;
+
+            // 조명에 따른 밝기 변화
+            if (lightingEnabled) {
+
+                float diffuse = max(
+                    dot(normalize(normal),
+                        normalize(lightDirection)), 0.0
+                );
+
+                brightness = 0.65 + 0.55 * diffuse;
+            }
+
+            gl_FragColor = vec4(
+                color.rgb * brightness, 1.0
+            );
+        }
+
+    </script>
+
+    <script src="../Common/webgl-utils.js"></script>
+    <script src="../Common/initShaders.js"></script>
+    <script src="../Common/MV.js"></script>
+    <script src="earth.js"></script>
+
+</head>
+
+<body>
+
+    <h2>지구 3D 모델</h2>
+
+    <p>
+        <button id="Button0">확대</button>
+        <button id="Button1">축소</button>
+        <button id="ResetButton">초기 시점</button>
+    </p>
+
+    <p>
+        <button id="Button2">좌측 회전</button>
+        <button id="Button3">우측 회전</button>
+        <button id="Button4">위쪽 회전</button>
+        <button id="Button5">아래쪽 회전</button>
+    </p>
+
+    <p>
+        <button id="Button6">분할 수 증가</button>
+        <button id="Button7">분할 수 감소</button>
+    </p>
+
+    <p>
+        <button id="TerrainButton">고도 적용 끄기</button>
+    </p>
+
+    <p>
+        고도 확대 배율:
+
+        <input type="range"
+               id="HeightSlider"
+               min="0"
+               max="150"
+               step="10"
+               value="40">
+
+        <span id="HeightValue">40배</span>
+    </p>
+
+    <p>
+        <button id="RotationButton">자동 자전 시작</button>
+
+        자전 속도:
+
+        <input type="range"
+               id="SpeedSlider"
+               min="0"
+               max="60"
+               step="1"
+               value="12">
+
+        <span id="SpeedValue">12도/초</span>
+    </p>
+
+    <p>
+        <button id="LightButton">조명 켜기</button>
+    </p>
+
+    <p id="Info"></p>
+
+    <canvas id="gl-canvas" width="640" height="640">
+        브라우저가 Canvas를 지원하지 않습니다.
+    </canvas>
+
+    <img id="texImage" src="earth.png" hidden>
+    <img id="heightImage" src="height.jpg" hidden>
+
+</body>
+</html>
