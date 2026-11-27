@@ -382,7 +382,8 @@ window.onload = function init() {
         0, 0, canvas.width, canvas.height
     );
 
-    gl.clearColor(0.0, 0.0, 0.0, 1.0);
+    // 배경색을 흰색으로 설정
+    gl.clearColor(1.0, 1.0, 1.0, 1.0);
 
     gl.enable(gl.DEPTH_TEST);
 
